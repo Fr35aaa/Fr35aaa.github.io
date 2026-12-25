@@ -50,6 +50,31 @@ body::before {
 .landing-brand { color: #fff0ee; text-decoration: none; white-space: nowrap; }
 .landing-brand > span:first-child { color: var(--berry); font-size: 15px; margin-right: 7px; }
 .brand-divider { color: var(--berry); padding: 0 3px; }
+.landing-discord,
+.landing-discord:link,
+.landing-discord:visited {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 4px 16px 6px;
+    border: 1px solid rgba(255, 87, 127, .5);
+    border-radius: 999px;
+    color: #ff718c;
+    background: linear-gradient(135deg, #58152d, #260d19);
+    box-shadow: inset 0 1px rgba(255, 183, 197, .12), 0 0 20px rgba(196, 30, 75, .2);
+    font: 18px/1 'UnifrakturMaguntia', Georgia, serif;
+    text-decoration: none;
+    transition: color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.landing-discord:hover,
+.landing-discord:focus-visible {
+    color: #ffb1bf;
+    border-color: rgba(255, 113, 140, .8);
+    box-shadow: inset 0 1px rgba(255, 183, 197, .12), 0 0 22px rgba(255, 54, 93, .25);
+    text-decoration: none;
+}
+.landing-discord:focus-visible { outline: 2px solid #ff9aab; outline-offset: 3px; }
 .header-note, .landing-footer { color: #ad8997; }
 .header-note span { color: var(--berry); font-size: 16px; margin-left: 8px; }
 .landing-main {
