@@ -5,18 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'">
-  <meta name="description" content="A volumetric rose GPU test that starts automatically. Press Do the ritual to stop rendering.">
+  <meta name="description" content="An automatically starting volumetric rose GPU test. Press Do the ritual to stop.">
   <title>Deadlyrose — volumetric GPU test</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=ritual-auto-3">
-  <script type="module" src="./app.js?v=ritual-auto-3"></script>
+  <link rel="stylesheet" href="./style.css?v=ritual-500-4">
+  <script type="module" src="./app.js?v=ritual-500-4"></script>
 </head>
 <body>
   <canvas id="scene" aria-label="Interactive volumetric rose rendered in WebGL2"></canvas>
   <main class="controls" aria-label="GPU test controls">
     <div class="actions"><button id="ritual" type="button" disabled>Do the ritual</button></div>
-    <p id="status" role="status">Starting volumetric rose…</p>
-    <p class="warning">Auto-starts · high GPU load + synchronous wait · heat & stutter · 60s limit · button or Esc stops after current frame</p>
   </main>
 </body>
 </html>

@@ -8,6 +8,3 @@ button { pointer-events: auto; cursor: pointer; min-height: 46px; padding: 12px 
 #start { background: #f28eb8; color: #210e19; border-color: #f28eb8; box-shadow: 0 0 28px #e83a8528; }
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 2px solid #f9a6cf; outline-offset: 4px; }
-#status { margin: 12px 0 6px; font: 11px ui-monospace, monospace; color: #ead3df; text-shadow: 0 1px 6px #000; }
-.warning { margin: 0; font-size: 10px; color: #b89aab; text-shadow: 0 1px 6px #000; }
-@media (max-width: 450px) { .warning { font-size: 9px; } }

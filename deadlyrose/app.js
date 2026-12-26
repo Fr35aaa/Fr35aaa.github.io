@@ -10,7 +10,7 @@ let gpuMS = null, completionMS = 0;
 let controller, generation = 0, queries = [];
 let yaw = -0.25, pitch = 0.18, zoom = 1, pointer;
 
-function status(message) { $('status').textContent = message; }
+function status(_message) { }
 function controls() {
   ritualButton.disabled = (!running && !loading) || lost;
 }
@@ -45,7 +45,7 @@ async function initialize(signal) {
   if (!gl) throw new Error('WebGL2 is unavailable. Enable hardware acceleration or try a supported browser.');
   if (gl.getParameter(gl.MAX_3D_TEXTURE_SIZE) < 192) throw new Error('This device cannot fit the rose volume texture.');
   const responses = await Promise.all([
-    fetch('./rose.frag?v=burn-sync-2', { signal }), fetch('./rose-volume.bin', { signal }),
+    fetch('./rose.frag?v=ritual-500-4', { signal }), fetch('./rose-volume.bin', { signal }),
   ]);
   if (responses.some(response => !response.ok)) throw new Error('The shader or rose volume could not be downloaded.');
   const [fragment, volume] = await Promise.all([responses[0].text(), responses[1].arrayBuffer()]);
@@ -113,7 +113,7 @@ function measureGPU() {
 }
 function frame(now) {
   if (!running || lost) return;
-  if (now - started >= 60000) { stop('60-second limit reached · let your device cool before another run.'); return; }
+  if (now - started >= 500000) { stop('500-second limit reached.'); return; }
   if (previousFrame && now - previousFrame > 2000) { stop('Long frame detected · stopped to keep the page responsive.'); return; }
   previousFrame = now;
   try {
@@ -147,7 +147,7 @@ function frame(now) {
     if (now - frameStart >= 1000) {
       const fps = (frames * 1000 / (now - frameStart)).toFixed(1);
       frames = 0; frameStart = now;
-      status(`Burning · ${fps} FPS · ${completionMS.toFixed(0)}ms draw+wait${gpuMS === null ? '' : ` · ${gpuMS.toFixed(1)}ms GPU`} · ${Math.ceil((60000 - now + started) / 1000)}s`);
+      status(`Burning · ${fps} FPS · ${completionMS.toFixed(0)}ms draw+wait${gpuMS === null ? '' : ` · ${gpuMS.toFixed(1)}ms GPU`} · ${Math.ceil((500000 - now + started) / 1000)}s`);
     }
     raf = requestAnimationFrame(frame);
   } catch (error) { stop(error.message); }
@@ -166,8 +166,8 @@ async function startTest() {
     resize();
     loading = false; running = true;
     started = frameStart = performance.now(); frames = 0; previousFrame = 0; gpuMS = null;
-    controls(); status('Burning · 4 rays × 384 samples · synchronous wait · 60s');
-    deadline = setTimeout(() => stop('60-second limit reached · let your device cool before another run.'), 60000);
+    controls(); status('Burning · 4 rays × 384 samples · synchronous wait · 500s');
+    deadline = setTimeout(() => stop('500-second limit reached.'), 500000);
     raf = requestAnimationFrame(frame);
   } catch (error) {
     if (token === generation) stop(error.name === 'AbortError' ? 'Loading cancelled.' : error.message);
