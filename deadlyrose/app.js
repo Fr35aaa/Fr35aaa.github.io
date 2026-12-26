@@ -2,15 +2,12 @@ const $ = id => document.getElementById(id);
 const canvas = $('scene');
 const startButton = $('start');
 const stopButton = $('stop');
-const quality = $('quality');
-const presets = {
-  preview: { steps: 160, shadows: 12, scale: 0.65, pixels: 800000 },
-  heavy: { steps: 320, shadows: 24, scale: 1, pixels: 2000000 },
-  extreme: { steps: 512, shadows: 48, scale: 1.5, pixels: 4000000 },
-};
+// Four rays/pixel, integrating the entire volume without empty-space skipping.
+const workload = { steps: 384, shadows: 32, scale: 1.25 };
 let gl, program, uniforms, timerExtension, vao, texture;
 let running = false, loading = false, lost = false;
-let raf = 0, deadline = 0, started = 0, frameStart = 0, frames = 0;
+let raf = 0, deadline = 0, started = 0, frameStart = 0, frames = 0, previousFrame = 0;
+let gpuMS = null, completionMS = 0;
 let controller, generation = 0, queries = [];
 let yaw = -0.25, pitch = 0.18, zoom = 1, pointer;
 
@@ -18,7 +15,6 @@ function status(message) { $('status').textContent = message; }
 function controls() {
   startButton.disabled = running || loading || lost;
   stopButton.disabled = !running && !loading;
-  quality.disabled = loading || lost;
 }
 function clearQueries() {
   if (gl && !lost) for (const query of queries) gl.deleteQuery(query);
@@ -51,7 +47,7 @@ async function initialize(signal) {
   if (!gl) throw new Error('WebGL2 is unavailable. Enable hardware acceleration or try a supported browser.');
   if (gl.getParameter(gl.MAX_3D_TEXTURE_SIZE) < 192) throw new Error('This device cannot fit the rose volume texture.');
   const responses = await Promise.all([
-    fetch('./rose.frag', { signal }), fetch('./rose-volume.bin', { signal }),
+    fetch('./rose.frag?v=burn-sync-2', { signal }), fetch('./rose-volume.bin', { signal }),
   ]);
   if (responses.some(response => !response.ok)) throw new Error('The shader or rose volume could not be downloaded.');
   const [fragment, volume] = await Promise.all([responses[0].text(), responses[1].arrayBuffer()]);
@@ -99,40 +95,40 @@ async function initialize(signal) {
 }
 function resize() {
   if (!gl || lost) return;
-  const preset = presets[quality.value];
   const box = canvas.getBoundingClientRect();
-  const scale = Math.min(devicePixelRatio || 1, 2) * preset.scale;
+  const scale = Math.min(devicePixelRatio || 1, 2) * workload.scale;
+  const pixelBudget = innerWidth <= 700 ? 600000 : 2000000;
   const max = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
-  const factor = Math.min(1, Math.sqrt(preset.pixels / (box.width * box.height * scale * scale)), max[0] / (box.width * scale), max[1] / (box.height * scale));
+  const factor = Math.min(1, Math.sqrt(pixelBudget / (box.width * box.height * scale * scale)), max[0] / (box.width * scale), max[1] / (box.height * scale));
   canvas.width = Math.max(1, Math.floor(box.width * scale * factor));
   canvas.height = Math.max(1, Math.floor(box.height * scale * factor));
   gl.viewport(0, 0, canvas.width, canvas.height);
-  $('resolution').textContent = `${canvas.width}×${canvas.height}`;
 }
 function measureGPU() {
   if (!timerExtension) return;
-  if (gl.getParameter(timerExtension.GPU_DISJOINT_EXT)) { clearQueries(); $('gpu').textContent = '—'; return; }
+  if (gl.getParameter(timerExtension.GPU_DISJOINT_EXT)) { clearQueries(); gpuMS = null; return; }
   while (queries.length && gl.getQueryParameter(queries[0], gl.QUERY_RESULT_AVAILABLE)) {
     const query = queries.shift();
-    $('gpu').textContent = (gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6).toFixed(1);
+    gpuMS = gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6;
     gl.deleteQuery(query);
   }
 }
 function frame(now) {
   if (!running || lost) return;
   if (now - started >= 60000) { stop('60-second limit reached · let your device cool before another run.'); return; }
+  if (previousFrame && now - previousFrame > 2000) { stop('Long frame detected · stopped to keep the page responsive.'); return; }
+  previousFrame = now;
   try {
-    const preset = presets[quality.value];
     const mobile = innerWidth <= 700;
-    const distance = (mobile ? 12.8 : 7.8) * zoom;
+    const distance = (mobile ? 8.2 : 7.8) * zoom;
     const target = [0, -0.5, 0];
     const turn = yaw + (now - started) * 0.00008;
     gl.uniform2f(uniforms.uResolution, canvas.width, canvas.height);
-    gl.uniform2f(uniforms.uCenter, canvas.width * (mobile ? 0.5 : 0.69), canvas.height * (mobile ? 0.76 : 0.53));
+    gl.uniform2f(uniforms.uCenter, canvas.width * 0.5, canvas.height * 0.56);
     gl.uniform3fv(uniforms.uTarget, target);
     gl.uniform3f(uniforms.uEye, Math.sin(turn) * Math.cos(pitch) * distance, target[1] + Math.sin(pitch) * distance, Math.cos(turn) * Math.cos(pitch) * distance);
-    gl.uniform1i(uniforms.uSteps, preset.steps);
-    gl.uniform1i(uniforms.uShadowSteps, preset.shadows);
+    gl.uniform1i(uniforms.uSteps, workload.steps);
+    gl.uniform1i(uniforms.uShadowSteps, workload.shadows);
     gl.uniform1f(uniforms.uTime, (now - started) / 1000);
     measureGPU();
     let query;
@@ -140,13 +136,20 @@ function frame(now) {
       query = gl.createQuery();
       gl.beginQuery(timerExtension.TIME_ELAPSED_EXT, query);
     }
+    const submitted = performance.now();
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (query) { gl.endQuery(timerExtension.TIME_ELAPSED_EXT); queries.push(query); }
+    // Requested synchronous completion. Stop cannot interrupt this call.
+    // Draw+wait wall time includes CPU/driver overhead, NOT pure GPU timing.
+    gl.finish();
+    completionMS = performance.now() - submitted;
+    if (gl.isContextLost()) { lost = true; stop('WebGL context lost · test stopped.'); return; }
+    if (completionMS > 2000) { stop(`Long synchronous frame (${completionMS.toFixed(0)}ms) · test stopped.`); return; }
     frames++;
     if (now - frameStart >= 1000) {
-      $('fps').textContent = (frames * 1000 / (now - frameStart)).toFixed(1);
+      const fps = (frames * 1000 / (now - frameStart)).toFixed(1);
       frames = 0; frameStart = now;
-      status(`Running ${quality.value} · ${Math.ceil((60000 - now + started) / 1000)}s remaining`);
+      status(`Burning · ${fps} FPS · ${completionMS.toFixed(0)}ms draw+wait${gpuMS === null ? '' : ` · ${gpuMS.toFixed(1)}ms GPU`} · ${Math.ceil((60000 - now + started) / 1000)}s`);
     }
     raf = requestAnimationFrame(frame);
   } catch (error) { stop(error.message); }
@@ -164,9 +167,8 @@ startButton.addEventListener('click', async () => {
     if (document.hidden) { stop('Tab hidden · test not started.'); return; }
     resize();
     loading = false; running = true;
-    started = frameStart = performance.now(); frames = 0;
-    $('fps').textContent = '—'; $('gpu').textContent = timerExtension ? '…' : 'N/A';
-    controls(); status(`Running ${quality.value} · 60s remaining`);
+    started = frameStart = performance.now(); frames = 0; previousFrame = 0; gpuMS = null;
+    controls(); status('Burning · 4 rays × 384 samples · synchronous wait · 60s');
     deadline = setTimeout(() => stop('60-second limit reached · let your device cool before another run.'), 60000);
     raf = requestAnimationFrame(frame);
   } catch (error) {
@@ -174,8 +176,6 @@ startButton.addEventListener('click', async () => {
   }
 });
 stopButton.addEventListener('click', () => stop());
-quality.addEventListener('change', () => { stop('Workload changed · press Start to apply it.'); resize(); });
-$('reset').addEventListener('click', () => { yaw = -0.25; pitch = 0.18; zoom = 1; });
 document.addEventListener('keydown', event => { if (event.key === 'Escape') stop(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && (running || loading)) stop('Tab hidden · test stopped. Press Start to resume.'); });
 window.addEventListener('pagehide', () => stop());

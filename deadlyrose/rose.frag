@@ -41,8 +41,8 @@ float shadowAt(vec3 p, vec3 light) {
     }
     return clamp(visibility, 0.15, 1.0);
 }
-void main() {
-    vec2 uv = (gl_FragCoord.xy - uCenter) / uResolution.y;
+vec3 integrateRay(vec2 offset) {
+    vec2 uv = (gl_FragCoord.xy + offset - uCenter) / uResolution.y;
     vec3 forward = normalize(uTarget - uEye);
     vec3 right = normalize(cross(forward, vec3(0,1,0)));
     vec3 up = cross(right, forward);
@@ -55,17 +55,18 @@ void main() {
     float exitT = min(min(farV.x, farV.y), farV.z);
     vec3 background = vec3(0.018, 0.013, 0.025);
     background += vec3(0.035, 0.008, 0.02) * exp(-3.0 * dot(uv,uv));
-    if (exitT < max(entry, 0.0)) { fragColor = vec4(background,1); return; }
-    float t = max(entry, 0.0);
+    if (exitT < max(entry, 0.0)) return background;
+    float first = max(entry, 0.0);
     float transmittance = 1.0;
     vec3 color = vec3(0);
     vec3 light = normalize(LIGHT);
-    float fineStep = 0.012 * 160.0 / float(uSteps);
+    // Fixed full-volume quadrature includes rear translucent petals.
+    float stepSize = (exitT - first) / float(uSteps);
     for (int i = 0; i < 512; i++) {
-        if (i >= uSteps || t > exitT || transmittance < 0.015) break;
+        if (i >= uSteps) break;
+        float t = first + (float(i) + 0.5) * stepSize;
         vec3 p = uEye + ray * t;
         vec2 sampleV = field(p);
-        float stepSize = max(fineStep, sampleV.x * 0.72);
         if (sampleV.x < 0.018) {
             float density = exp(-max(sampleV.x, 0.0) * 150.0);
             vec3 n = normalAt(p);
@@ -73,19 +74,33 @@ void main() {
             if (dot(n,ray) > 0.0) n = -n;
             float diffuse = max(dot(n,light),0.0);
             float shadow = shadowAt(p + n * 0.03, light);
+            float occlusion = 0.0;
+            for (int j = 1; j <= 6; j++) {
+                float reach = float(j) * 0.035;
+                vec3 q = clamp(p + n * reach, LO, HI);
+                occlusion += max(0.0, reach - field(q).x) / reach;
+            }
+            float ambient = clamp(1.0 - occlusion * 0.1, 0.3, 1.0);
             float rim = pow(1.0 - max(dot(n,-ray),0.0),3.0);
             vec3 petal = mix(vec3(0.34,0.006,0.065), vec3(1.0,0.16,0.40), diffuse);
             vec3 leaf = mix(vec3(0.012,0.12,0.055), vec3(0.10,0.62,0.28), diffuse);
             vec3 tint = mix(petal, leaf, smoothstep(0.35,0.65,sampleV.y));
             float vein = 0.92 + 0.08 * sin(95.0 * p.y + 12.0 * sin(p.x * 18.0) + uTime * 0.4);
-            vec3 lit = tint * (0.42 + diffuse * shadow * 0.9) * vein;
+            vec3 lit = tint * (0.42 * ambient + diffuse * shadow * 0.9) * vein;
             lit += mix(vec3(0.55,0.06,0.22),vec3(0.02,0.12,0.05),sampleV.y) * rim * 0.45;
-            float alpha = 1.0 - exp(-density * stepSize * 72.0);
+            float alpha = 1.0 - exp(-density * stepSize * 22.0);
             color += transmittance * alpha * lit;
             transmittance *= 1.0 - alpha;
         }
-        t += stepSize;
     }
     color += background * transmittance;
-    fragColor = vec4(pow(max(color,vec3(0)),vec3(0.78)),1);
+    return color;
+}
+void main() {
+    // Actual 2x2 subpixel supersampling: each ray contributes to the image.
+    vec3 color = integrateRay(vec2(-0.25,-0.25));
+    color += integrateRay(vec2(0.25,-0.25));
+    color += integrateRay(vec2(-0.25,0.25));
+    color += integrateRay(vec2(0.25,0.25));
+    fragColor = vec4(pow(max(color * 0.25,vec3(0)),vec3(0.78)),1);
 }
