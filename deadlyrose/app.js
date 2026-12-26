@@ -1,7 +1,6 @@
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
-const startButton = $('start');
-const stopButton = $('stop');
+const ritualButton = $('ritual');
 // Four rays/pixel, integrating the entire volume without empty-space skipping.
 const workload = { steps: 384, shadows: 32, scale: 1.25 };
 let gl, program, uniforms, timerExtension, vao, texture;
@@ -13,8 +12,7 @@ let yaw = -0.25, pitch = 0.18, zoom = 1, pointer;
 
 function status(message) { $('status').textContent = message; }
 function controls() {
-  startButton.disabled = running || loading || lost;
-  stopButton.disabled = !running && !loading;
+  ritualButton.disabled = (!running && !loading) || lost;
 }
 function clearQueries() {
   if (gl && !lost) for (const query of queries) gl.deleteQuery(query);
@@ -154,7 +152,7 @@ function frame(now) {
     raf = requestAnimationFrame(frame);
   } catch (error) { stop(error.message); }
 }
-startButton.addEventListener('click', async () => {
+async function startTest() {
   if (loading || running || lost) return;
   const token = ++generation;
   loading = true;
@@ -174,10 +172,10 @@ startButton.addEventListener('click', async () => {
   } catch (error) {
     if (token === generation) stop(error.name === 'AbortError' ? 'Loading cancelled.' : error.message);
   }
-});
-stopButton.addEventListener('click', () => stop());
+}
+ritualButton.addEventListener('click', () => stop('Ritual ended · GPU frames are no longer scheduled.'));
 document.addEventListener('keydown', event => { if (event.key === 'Escape') stop(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && (running || loading)) stop('Tab hidden · test stopped. Press Start to resume.'); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && (running || loading)) stop('Tab hidden · test stopped. Reload to restart.'); });
 window.addEventListener('pagehide', () => stop());
 window.addEventListener('resize', () => { if (running) resize(); });
 canvas.addEventListener('pointerdown', event => { pointer = { id: event.pointerId, x: event.clientX, y: event.clientY }; canvas.setPointerCapture(event.pointerId); });
@@ -190,4 +188,7 @@ canvas.addEventListener('pointermove', event => {
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, () => { pointer = null; });
 canvas.addEventListener('wheel', event => { event.preventDefault(); zoom = Math.max(0.85, Math.min(1.6, zoom * Math.exp(event.deltaY * 0.001))); }, { passive: false });
 canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lost = true; stop('WebGL context lost · test stopped. Waiting for the browser to restore it.'); });
-canvas.addEventListener('webglcontextrestored', () => { lost = false; gl = program = vao = texture = null; controls(); status('GPU context restored · press Start to reload.'); });
+canvas.addEventListener('webglcontextrestored', () => { lost = false; gl = program = vao = texture = null; controls(); status('GPU context restored · reload to restart.'); });
+
+// The benchmark begins on page load; the sole control is an abort/stop button.
+startTest();
