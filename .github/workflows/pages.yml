@@ -30,6 +30,7 @@ jobs:
           cp css/landing.css _site/css/
           cp track/index.html _site/track/
           cp -R roseyy _site/roseyy
+          cp -R deadlyrose _site/deadlyrose
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:

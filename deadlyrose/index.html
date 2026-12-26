@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'">
+  <meta name="description" content="A real-time volumetric FormFlux rose GPU workload. Start, tune and stop a local WebGL2 ray-marching test.">
+  <title>Deadlyrose — volumetric GPU test</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css?v=1">
+  <script type="module" src="./app.js?v=1"></script>
+</head>
+<body>
+  <canvas id="scene" aria-label="Interactive volumetric rose rendered in WebGL2"></canvas>
+  <header><a href="../">FR35AAA</a><span>LOCAL WEBGL2 / NO VIDEO</span></header>
+  <main class="panel">
+    <p class="eyebrow">VOLUME SHADER / GPU WORKLOAD</p>
+    <h1>deadly<span>rose</span><span class="dot">.</span></h1>
+    <p class="intro">Forty-two petals. One GPU.<br>The FormFlux rose, traced through a 3D volume.</p>
+    <div class="metrics" aria-label="Rendering measurements">
+      <div><strong id="fps">—</strong><small>FPS</small></div>
+      <div><strong id="gpu">—</strong><small>GPU MS</small></div>
+      <div><strong id="resolution">—</strong><small>RENDER PX</small></div>
+    </div>
+    <label for="quality">Workload</label>
+    <select id="quality">
+      <option value="preview">Preview · 160 steps / 0.65× pixels</option>
+      <option value="heavy">Heavy · 320 steps / native pixels</option>
+      <option value="extreme">Extreme · 512 steps / 1.5× pixels</option>
+    </select>
+    <div class="actions"><button id="start" type="button">Start test ↗</button><button id="stop" type="button" disabled>Stop</button></div>
+    <button id="reset" class="quiet" type="button">Reset camera</button>
+    <p id="status" role="status">Idle · nothing is rendering.</p>
+    <p class="warning">GPU stress can cause heat, battery drain and stutter. Start with Preview. Each run stops after 60 seconds; hidden tabs stop immediately. Escape stops the test.</p>
+    <p class="hint">Drag to orbit · scroll to zoom<br>FPS is browser-paced, not a standardized hardware score. GPU timing depends on browser support.</p>
+    <footer><a href="../roseyy/">Original rose ↗</a><a href="./README.md">How it works ↗</a></footer>
+  </main>
+</body>
+</html>
