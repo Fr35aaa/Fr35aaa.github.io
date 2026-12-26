@@ -62,7 +62,7 @@ vec3 integrateRay(vec2 offset) {
     vec3 light = normalize(LIGHT);
     // Fixed full-volume quadrature includes rear translucent petals.
     float stepSize = (exitT - first) / float(uSteps);
-    for (int i = 0; i < 512; i++) {
+    for (int i = 0; i < 1024; i++) {
         if (i >= uSteps) break;
         float t = first + (float(i) + 0.5) * stepSize;
         vec3 p = uEye + ray * t;

@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const canvas = $('scene');
 const ritualButton = $('ritual');
 // Four rays/pixel, integrating the entire volume without empty-space skipping.
-const workload = { steps: 384, shadows: 32, scale: 1.25 };
+const workload = { steps: 768, shadows: 32, scale: 1.25 };
 let gl, program, uniforms, timerExtension, vao, texture;
 let running = false, loading = false, lost = false;
 let raf = 0, deadline = 0, started = 0, frameStart = 0, frames = 0, previousFrame = 0;
@@ -45,7 +45,7 @@ async function initialize(signal) {
   if (!gl) throw new Error('WebGL2 is unavailable. Enable hardware acceleration or try a supported browser.');
   if (gl.getParameter(gl.MAX_3D_TEXTURE_SIZE) < 192) throw new Error('This device cannot fit the rose volume texture.');
   const responses = await Promise.all([
-    fetch('./rose.frag?v=ritual-500-4', { signal }), fetch('./rose-volume.bin', { signal }),
+    fetch('./rose.frag?v=double-load-5', { signal }), fetch('./rose-volume.bin', { signal }),
   ]);
   if (responses.some(response => !response.ok)) throw new Error('The shader or rose volume could not be downloaded.');
   const [fragment, volume] = await Promise.all([responses[0].text(), responses[1].arrayBuffer()]);
