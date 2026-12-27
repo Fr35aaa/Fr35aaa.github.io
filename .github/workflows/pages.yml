@@ -25,9 +25,10 @@ jobs:
         uses: actions/checkout@v5
       - name: Prepare site artifact
         run: |
-          mkdir -p _site/css _site/track
+          mkdir -p _site/css _site/track _site/js
           cp index.html favicon.svg _site/
           cp css/landing.css _site/css/
+          cp js/glass-hand.js _site/js/
           cp track/index.html _site/track/
           cp -R roseyy _site/roseyy
           cp -R deadlyrose _site/deadlyrose
