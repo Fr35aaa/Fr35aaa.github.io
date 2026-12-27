@@ -4,6 +4,8 @@
   'use strict';
   const canvas = document.getElementById('glass-hand');
   const hint = document.getElementById('hand-hint');
+  const title = document.getElementById('hero-title');
+  const landingContent = title && title.closest('.landing-content');
   const fallback = () => { if (hint) hint.textContent = 'BEHIND THE GLASS'; };
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' });
   if (!gl) { fallback(); return; }
@@ -126,6 +128,7 @@
   let target={x:innerWidth*.67,y:innerHeight*.53},current={...target};
   let held=false,pointing=false,contact=.32,pose=0,rotation=-.07;
   let pointerInside=false,focusPresence=false,pointerPointing=false,presence=0,touchTimer=0;
+  let titleContact=false;
   let reach={x:0,y:0};
   let raf=0,last=0,lost=false;
   const jointA=new Float32Array(96),jointB=new Float32Array(96);
@@ -192,6 +195,14 @@
     reach={x:-nx*c+ny*s,y:nx*s+ny*c};
     const ratio=canvas.width/innerWidth;
     const size=Math.min(Math.max(innerWidth*.19,85),innerHeight*.185,165);
+    if(landingContent){
+      const bounds=title.firstElementChild.getBoundingClientRect(),padX=size*.36,padY=size*.42;
+      const overlaps=current.x+padX>bounds.left&&current.x-padX<bounds.right&&current.y+padY>bounds.top&&current.y-padY<bounds.bottom;
+      // Latch the ink/glitch once the palm presses Fr35aa; keep it until the
+      // hand actually moves away so lifting the pointer does not clear it.
+      const nextTitleContact=presence>.72&&(titleContact?overlaps:held&&overlaps);
+      if(nextTitleContact!==titleContact){titleContact=nextTitleContact;landingContent.classList.toggle('is-hand-contact',titleContact);}
+    }
     geometry();
     gl.uniform2f(uniforms.resolution,canvas.width,canvas.height);
     const retreat=reduced.matches?0:1-presence;
