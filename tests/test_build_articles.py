@@ -1,6 +1,7 @@
 import importlib.util
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "build-articles.py"
@@ -10,6 +11,18 @@ spec.loader.exec_module(module)
 
 
 class BuildArticlesTests(unittest.TestCase):
+    def test_newest_article_is_listed_first(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            (folder / "older.txt").write_text("Older", encoding="utf-8")
+            (folder / "newer.txt").write_text("Newer", encoding="utf-8")
+            with patch.object(module, "latest_commit_times", return_value={
+                "older.txt": 100,
+                "newer.txt": 200,
+            }):
+                entries = module.build_index(folder)
+            self.assertEqual([entry["id"] for entry in entries], ["newer.txt", "older.txt"])
+
     def test_title_body_and_encoded_matching_image(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
@@ -19,7 +32,9 @@ class BuildArticlesTests(unittest.TestCase):
             self.assertEqual(module.build_index(folder), [{
                 "id": "My Article.txt",
                 "title": "Title here",
-                "body": "First line\nSecond line",
+                "body": "First line Second line",
+                "bodyFile": "../article/My%20Article.txt",
+                "bodyStartLine": 2,
                 "image": "../article/My%20Article.PNG",
             }])
 
@@ -28,7 +43,38 @@ class BuildArticlesTests(unittest.TestCase):
             folder = Path(temp)
             self.assertEqual(module.build_index(folder), [])
             (folder / "note.txt").write_text("Just a title", encoding="utf-8")
-            self.assertEqual(module.build_index(folder)[0]["image"], "")
+            entry = module.build_index(folder)[0]
+            self.assertEqual(entry["image"], "")
+            self.assertEqual(entry["bodyFile"], "../article/note.txt")
+            self.assertEqual(entry["bodyStartLine"], 1)
+            self.assertEqual(entry["body"], "")
+
+    def test_long_body_is_summarized_and_svg_is_matched(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            (folder / "note.txt").write_text("Title\n\n" + "word " * 200, encoding="utf-8")
+            (folder / "note.svg").write_text("<svg/>", encoding="utf-8")
+            entry = module.build_index(folder)[0]
+            self.assertEqual(len(entry["body"]), 180)
+            self.assertEqual(entry["image"], "../article/note.svg")
+
+    def test_markdown_heading_is_used_as_the_title(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            (folder / "note.txt").write_text("## A clean title\n\nBody", encoding="utf-8")
+            entry = module.build_index(folder)[0]
+            self.assertEqual(entry["title"], "A clean title")
+            self.assertEqual(entry["bodyStartLine"], 1)
+
+    def test_long_payload_line_uses_filename_and_keeps_all_body_lines(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            payload = "x" * 200
+            (folder / "Large-Dump.txt").write_text(payload + "\nSecond line", encoding="utf-8")
+            entry = module.build_index(folder)[0]
+            self.assertEqual(entry["title"], "Large Dump")
+            self.assertEqual(entry["bodyStartLine"], 0)
+            self.assertEqual(entry["body"], payload[:180])
 
     def test_ambiguous_banner_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:

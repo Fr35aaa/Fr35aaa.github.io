@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="COHERE article banner">
+  <rect width="1200" height="630" fill="#f7f4ed"/>
+  <circle cx="1060" cy="85" r="210" fill="#39594d" opacity=".045"/>
+  <circle cx="100" cy="610" r="250" fill="#39594d" opacity=".04"/>
+  <circle cx="600" cy="270" r="140" fill="#39594d" opacity=".1"/><text x="600" y="326" text-anchor="middle" font-family="Arial,sans-serif" font-size="150" font-weight="700" letter-spacing="-8" fill="#39594d">C</text>
+  <text x="600" y="500" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" letter-spacing="5" fill="#39594d">COHERE</text>
+  <path d="M530 548h140" stroke="#39594d" stroke-width="3" opacity=".35"/>
+</svg>

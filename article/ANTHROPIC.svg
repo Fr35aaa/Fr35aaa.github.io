@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="ANTHROPIC article banner">
+  <rect width="1200" height="630" fill="#f5f0e8"/>
+  <circle cx="1060" cy="85" r="210" fill="#c16b3a" opacity=".045"/>
+  <circle cx="100" cy="610" r="250" fill="#c16b3a" opacity=".04"/>
+  <svg x="440" y="98" width="320" height="320" viewBox="0 0 24 24" fill="#191919" aria-hidden="true"><path d="M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"/></svg>
+  <text x="600" y="500" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" letter-spacing="5" fill="#c16b3a">ANTHROPIC</text>
+  <path d="M530 548h140" stroke="#c16b3a" stroke-width="3" opacity=".35"/>
+</svg>

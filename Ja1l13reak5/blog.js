@@ -32,7 +32,7 @@
     archive.hidden = true;
     reader.hidden = false;
     title.textContent = article.title;
-    body.textContent = article.body;
+    body.textContent = 'Loading article…';
     banner.hidden = !article.image;
     if (article.image) {
       banner.src = article.image;
@@ -42,6 +42,20 @@
       banner.alt = '';
     }
     document.title = `${article.title} — Ja1l13reak5`;
+    fetch(article.bodyFile)
+      .then(response => {
+        if (!response.ok) throw new Error('Article unavailable');
+        return response.text();
+      })
+      .then(text => {
+        if (new URLSearchParams(location.search).get('article') !== article.id) return;
+        body.textContent = text.split(/\r?\n/).slice(article.bodyStartLine).join('\n').trim();
+      })
+      .catch(() => {
+        if (new URLSearchParams(location.search).get('article') === article.id) {
+          body.textContent = 'Could not load this article. Please try again later.';
+        }
+      });
   }
 
   function makeCard(article, index) {
@@ -72,7 +86,7 @@
     heading.textContent = article.title;
     const excerpt = document.createElement('p');
     excerpt.className = 'card-excerpt';
-    excerpt.textContent = article.body.replace(/\s+/g, ' ').slice(0, 150);
+    excerpt.textContent = article.body;
     const action = document.createElement('span');
     action.className = 'card-action';
     action.textContent = 'Read article ↗';
