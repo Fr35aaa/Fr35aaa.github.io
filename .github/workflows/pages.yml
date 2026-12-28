@@ -32,6 +32,9 @@ jobs:
           cp track/index.html _site/track/
           cp -R roseyy _site/roseyy
           cp -R deadlyrose _site/deadlyrose
+          cp -R Ja1l13reak5 _site/Ja1l13reak5
+          cp -R article _site/article
+          python3 scripts/build-articles.py --output _site/Ja1l13reak5/articles.json
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:

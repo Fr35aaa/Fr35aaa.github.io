@@ -19,6 +19,7 @@ h1 { margin: 0; color: var(--black); font: 700 clamp(56px,10.5vw,142px)/1.08 'Un
 .name-accent { color: #ff0000; }
 .roles { display: flex; justify-content: center; align-items: center; gap: clamp(12px,1.8vw,22px); margin: 15px 0 36px; color: var(--black); font: 700 clamp(16px,1.8vw,22px)/1.2 'UnifrakturCook', 'Old English Text MT', fantasy; }
 .role-divider { font: 24px Georgia, serif; }
+.landing-entries { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
 .enter-link { display: inline-flex; align-items: center; justify-content: center; gap: 28px; min-height: 48px; padding: 0 21px; border: 1px solid var(--black); color: var(--black); font-size: 18px; transition: color .2s, background .2s; }
 .enter-link:hover { color: var(--white); background: var(--black); }
 .landing-actions a:focus-visible, .enter-link:focus-visible { outline: 2px solid var(--black); outline-offset: 5px; }
