@@ -14,18 +14,19 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"}
 def latest_commit_times(article_dir: Path) -> dict[str, int]:
     try:
         result = subprocess.run(
-            ["git", "-C", str(article_dir.parent), "log", "--format=%ct", "--name-only", "--", article_dir.name],
+            ["git", "-C", str(article_dir.parent), "log", "-z", "--format=format:%x00%ct%x00", "--name-only", "--", article_dir.name],
             check=True,
             capture_output=True,
-            text=True,
         )
     except (OSError, subprocess.CalledProcessError):
         return {}
 
     commit_time = 0
     timestamps: dict[str, int] = {}
-    for line in result.stdout.splitlines():
-        value = line.strip()
+    for token in result.stdout.split(b"\0"):
+        value = token.decode("utf-8", errors="surrogateescape")
+        if value.startswith("\n"):
+            value = value[1:]
         if not value:
             continue
         if value.isdecimal():

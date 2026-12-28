@@ -15,14 +15,17 @@ The next paragraph.
 For a banner, add an image with the **same filename stem**, such as
 `my-article.txt` and `my-article.svg`. Supported image types are `.jpg`,
 `.jpeg`, `.png`, `.webp`, `.gif`, and `.svg`. A banner is optional; use only
-one image per article. Names may contain spaces. Articles are shown in filename
-order. Full article text is loaded only when a reader opens an article, keeping
-the archive index small even when articles are large.
+one image per article. Names may contain spaces. Articles are ordered by their
+most recent Git commit, newest first; articles in the same commit are sorted
+by filename. Full article text is loaded only when a reader opens an article,
+keeping the archive index small even when articles are large.
 
 Commit and push the files to the repository. The Pages workflow builds the
 article index automatically and publishes the new article. To update or remove
 an article, edit or delete its files and push again. Text is displayed as plain
-text, not HTML or Markdown.
+text, not HTML or Markdown. In repository Settings → Pages, the build source
+must be **GitHub Actions**, not deployment from a branch: branch deployment
+can overwrite the freshly generated index with an older one.
 
 For local preview, run `python3 scripts/build-articles.py` after editing this
 directory, then serve the repository with a local HTTP server. The generated

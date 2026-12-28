@@ -1,4 +1,6 @@
 import importlib.util
+import os
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -11,6 +13,35 @@ spec.loader.exec_module(module)
 
 
 class BuildArticlesTests(unittest.TestCase):
+    def test_git_history_orders_unicode_uploads_newest_first(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            folder = repo / "article"
+            folder.mkdir()
+
+            def git(*args, env=None):
+                subprocess.run(["git", "-C", str(repo), *args], check=True,
+                               capture_output=True, env=env)
+
+            git("init")
+            git("config", "user.name", "Test")
+            git("config", "user.email", "test@example.com")
+            (folder / "old.txt").write_text("Old title", encoding="utf-8")
+            git("add", "article")
+            old_env = {**os.environ, "GIT_AUTHOR_DATE": "2020-01-01T00:00:00+0000",
+                       "GIT_COMMITTER_DATE": "2020-01-01T00:00:00+0000"}
+            git("commit", "-m", "Add old", env=old_env)
+            (folder / "新 article.txt").write_text("New title", encoding="utf-8")
+            git("add", "article")
+            new_env = {**os.environ, "GIT_AUTHOR_DATE": "2021-01-01T00:00:00+0000",
+                       "GIT_COMMITTER_DATE": "2021-01-01T00:00:00+0000"}
+            git("commit", "-m", "Add new", env=new_env)
+
+            timestamps = module.latest_commit_times(folder)
+            self.assertGreater(timestamps["新 article.txt"], timestamps["old.txt"])
+            self.assertEqual([entry["id"] for entry in module.build_index(folder)],
+                             ["新 article.txt", "old.txt"])
+
     def test_newest_article_is_listed_first(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
