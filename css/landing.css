@@ -1,11 +1,12 @@
 :root { color-scheme: light; --black: #080808; --white: #fff; --strawberry: #e33b4b; }
 * { box-sizing: border-box; }
 html, body { min-width: 320px; min-height: 100%; background: var(--white); }
-body { margin: 0; color: var(--black); font-family: 'UnifrakturCook', 'Old English Text MT', fantasy; -webkit-font-smoothing: antialiased; }
+body { margin: 0; color: var(--black); font-family: 'UnifrakturCook', 'Old English Text MT', fantasy; -webkit-font-smoothing: antialiased; cursor: grab; user-select: none; -webkit-user-select: none; }
+body:active { cursor: grabbing; }
 #glass-hand { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 .glass-grain { display: none; }
 .landing-shell { position: relative; z-index: 1; min-height: 100svh; padding: 0 clamp(22px,5vw,72px); display: flex; flex-direction: column; }
-a { color: inherit; text-decoration: none; }
+a { color: inherit; text-decoration: none; cursor: inherit; }
 .landing-header, .landing-footer { min-height: 76px; display: flex; align-items: center; }
 .landing-header { justify-content: flex-end; }
 .landing-actions { display: flex; align-items: center; gap: clamp(20px,3vw,42px); }
